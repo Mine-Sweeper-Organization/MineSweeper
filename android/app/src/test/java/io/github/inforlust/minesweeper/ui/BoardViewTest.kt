@@ -41,6 +41,22 @@ class BoardViewTest {
         assertFalse(recorded.covers(v.window()))
     }
 
+    /** 分割表示などで画面の大きさが変わっても、描いておく範囲は新しい画面をおおう */
+    @Test
+    fun windowFollowsTheViewSize() {
+        val v = ultra()
+        v.panBy(-2000f, -2000f)
+        val old = v.window(0.25f)
+        for ((w, h) in listOf(1179f to 2900f, 2400f to 1000f, 600f to 700f)) {
+            v.setViewSize(w, h)
+            val visible = v.window()
+            assertTrue(v.window(0.25f).covers(visible))
+            assertTrue(visible.width in (w - 1).toInt()..(w + 2).toInt() && visible.height in (h - 1).toInt()..(h + 2).toInt())
+        }
+        v.setViewSize(1179f, 2900f)
+        assertFalse(old.covers(v.window()))
+    }
+
     /** 盤面が画面に収まるときは、盤面全体が範囲になる */
     @Test
     fun smallBoardIsRecordedWhole() {
