@@ -71,8 +71,6 @@ data class GameColors(
     val segmentSelected: Color,
     /** マスの角の丸み(マスの大きさに対する割合) */
     val cornerRatio: Float,
-    /** 盤面の数字を等幅の字体にする */
-    val monospacedNumbers: Boolean,
     val dark: Boolean,
 ) {
     val isBeveled: Boolean get() = bevelLight != null && bevelDark != null
@@ -106,7 +104,6 @@ val ModernColors = GameColors(
     segmentTrack = Color(0xFF071A10),
     segmentSelected = Color(0xFF145C36),
     cornerRatio = 0.18f,
-    monospacedNumbers = false,
     dark = true,
 )
 
@@ -138,7 +135,6 @@ val RetroColors = GameColors(
     segmentTrack = Color(0xFFB4B5B2),
     segmentSelected = Color(0xFFD4D5D2),
     cornerRatio = 0f,
-    monospacedNumbers = true,
     dark = false,
 )
 
@@ -252,38 +248,4 @@ fun Modifier.themedPanel(
             .background(fill, shape)
             .border(1.dp, c.panelBorder.copy(alpha = 0.75f), shape)
     }
-}
-
-/** 立体の縁:左上と右下を別の色の台形で塗る */
-internal fun DrawScope.drawBevel(
-    topLeft: Color,
-    bottomRight: Color,
-    width: Float,
-    left: Float = 0f,
-    top: Float = 0f,
-    right: Float = size.width,
-    bottom: Float = size.height,
-) {
-    drawPath(bevelPath(true, width, left, top, right, bottom), topLeft)
-    drawPath(bevelPath(false, width, left, top, right, bottom), bottomRight)
-}
-
-/** 立体の縁の片側(左上または右下)の形。盤面ではまとめて 1 本の Path に足して塗る */
-internal fun bevelPath(
-    topLeft: Boolean,
-    w: Float,
-    left: Float,
-    top: Float,
-    right: Float,
-    bottom: Float,
-    into: Path = Path(),
-): Path = into.apply {
-    if (topLeft) {
-        moveTo(left, bottom); lineTo(left, top); lineTo(right, top)
-        lineTo(right - w, top + w); lineTo(left + w, top + w); lineTo(left + w, bottom - w)
-    } else {
-        moveTo(right, top); lineTo(right, bottom); lineTo(left, bottom)
-        lineTo(left + w, bottom - w); lineTo(right - w, bottom - w); lineTo(right - w, top + w)
-    }
-    close()
 }

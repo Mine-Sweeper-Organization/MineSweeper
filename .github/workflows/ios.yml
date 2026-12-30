@@ -4,7 +4,7 @@ name: iOS
 
 on:
   push:
-    paths: ["Minesweeper/**", "MinesweeperUITests/**", "project.yml", ".github/workflows/ios.yml", ".github/scripts/**"]
+    paths: ["Minesweeper/**", "MinesweeperTests/**", "MinesweeperUITests/**", "project.yml", ".github/workflows/ios.yml", ".github/scripts/**"]
   workflow_dispatch:
 
 permissions:

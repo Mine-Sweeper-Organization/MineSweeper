@@ -1,10 +1,42 @@
 import SwiftUI
 import UIKit
 
+/// 経過時間。1 秒ごとに変わるので GameModel とは分けて、タイマーの表示だけが更新されるようにする
+@MainActor
+final class GameClock: ObservableObject {
+    @Published private(set) var seconds = 0
+    private var task: Task<Void, Never>?
+
+    func start() {
+        task?.cancel()
+        task = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+                guard !Task.isCancelled, let self else { return }
+                self.tick()
+            }
+        }
+    }
+
+    func tick() {
+        if seconds < 99_999 { seconds += 1 }
+    }
+
+    func stop() {
+        task?.cancel()
+        task = nil
+    }
+
+    func reset() {
+        stop()
+        seconds = 0
+    }
+}
+
 @MainActor
 final class GameModel: ObservableObject {
     @Published private(set) var board: Board
-    @Published private(set) var elapsed = 0
+    let clock = GameClock()
     @Published private(set) var isNewRecord = false
     @Published var flagMode = false
     /// 終わったあと、結果の枠を出しているか(false の間は枠を閉じて盤面を眺められる)
@@ -18,8 +50,6 @@ final class GameModel: ObservableObject {
         }
     }
 
-    private var timerTask: Task<Void, Never>?
-
     init() {
         let saved = UserDefaults.standard.string(forKey: "difficulty")
         let diff = saved.flatMap(Difficulty.init(rawValue:)) ?? .veryEasy
@@ -28,6 +58,8 @@ final class GameModel: ObservableObject {
     }
 
     var status: GameStatus { board.status }
+    /// 経過時間(秒)。刻々と変わる値を画面に出すときは clock を見る
+    var elapsed: Int { clock.seconds }
     var isFinished: Bool { status == .won || status == .lost }
 
     func bestTime(for difficulty: Difficulty) -> Int? {
@@ -40,8 +72,7 @@ final class GameModel: ObservableObject {
     }
 
     private func startBoard(seed: UInt64) {
-        stopTimer()
-        elapsed = 0
+        clock.reset()
         isNewRecord = false
         isReplay = false
         flagMode = false
@@ -96,7 +127,7 @@ final class GameModel: ObservableObject {
     private func open(_ index: Int) {
         let before = board.status
         guard board.reveal(index) else { return }
-        if before == .ready && board.status == .playing { startTimer() }
+        if before == .ready && board.status == .playing { clock.start() }
         handleStatusChange()
         if board.status == .playing {
             Haptics.open()
@@ -111,7 +142,7 @@ final class GameModel: ObservableObject {
     private func handleStatusChange() {
         switch board.status {
         case .won:
-            stopTimer()
+            clock.stop()
             Haptics.result(won: true)
             let key = "best_\(difficulty.rawValue)"
             let best = UserDefaults.standard.integer(forKey: key)
@@ -120,26 +151,10 @@ final class GameModel: ObservableObject {
                 isNewRecord = true
             }
         case .lost:
-            stopTimer()
+            clock.stop()
             Haptics.result(won: false)
         default:
             break
         }
-    }
-
-    private func startTimer() {
-        timerTask?.cancel()
-        timerTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 1_000_000_000)
-                guard !Task.isCancelled, let self else { return }
-                if self.elapsed < 99_999 { self.elapsed += 1 }
-            }
-        }
-    }
-
-    private func stopTimer() {
-        timerTask?.cancel()
-        timerTask = nil
     }
 }
