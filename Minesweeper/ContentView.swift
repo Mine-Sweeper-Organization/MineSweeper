@@ -125,27 +125,19 @@ struct HeaderView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("新しいゲーム")
             Spacer()
-            Counter(systemImage: "timer", value: game.elapsed, palette: palette)
+            TimerCounter(clock: game.clock, palette: palette)
         }
     }
 
     @ViewBuilder private var faceView: some View {
         if palette.isBeveled {
             // レトロ:ドット絵の顔
-            let art: [String] = switch game.status {
-            case .won: PixelArt.faceWon
-            case .lost: PixelArt.faceLost
-            default: PixelArt.faceSmile
+            let face: UIImage = switch game.status {
+            case .won: PixelIcons.faceWon
+            case .lost: PixelIcons.faceLost
+            default: PixelIcons.faceSmile
             }
-            let ink = palette.mine
-            Image(uiImage: PixelArt.image(art, dot: 2, scale: UIScreen.main.scale) { ch in
-                switch ch {
-                case "Y": PixelArt.faceYellow
-                case "W": .white
-                default: ink
-                }
-            })
-            .interpolation(.none)
+            Image(uiImage: face).interpolation(.none)
         } else {
             Text(face).font(.system(size: 34))
         }
@@ -157,6 +149,16 @@ struct HeaderView: View {
         case .lost: return "😵"
         default: return "🙂"
         }
+    }
+}
+
+/// 経過時間のカウンター。毎秒更新されるのはここだけにする
+private struct TimerCounter: View {
+    @ObservedObject var clock: GameClock
+    let palette: ThemePalette
+
+    var body: some View {
+        Counter(systemImage: "timer", value: clock.seconds, palette: palette)
     }
 }
 

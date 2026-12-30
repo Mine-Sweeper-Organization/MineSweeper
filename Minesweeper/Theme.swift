@@ -60,8 +60,6 @@ struct ThemePalette {
     let segmentSelected: UIColor
     /// マスの角の丸み(マスの大きさに対する割合)
     let cornerRatio: CGFloat
-    /// 盤面の数字を等幅の字体にする
-    let monospacedNumbers: Bool
     let colorScheme: ColorScheme
 
     var isBeveled: Bool { bevelLight != nil && bevelDark != nil }
@@ -94,7 +92,6 @@ struct ThemePalette {
         segmentTrack: UIColor(hex: 0x071A10),
         segmentSelected: UIColor(hex: 0x145C36),
         cornerRatio: 0.18,
-        monospacedNumbers: false,
         colorScheme: .dark
     )
 
@@ -126,7 +123,6 @@ struct ThemePalette {
         segmentTrack: UIColor(hex: 0xB4B5B2),
         segmentSelected: UIColor(hex: 0xD4D5D2),
         cornerRatio: 0,
-        monospacedNumbers: true,
         colorScheme: .light
     )
 }

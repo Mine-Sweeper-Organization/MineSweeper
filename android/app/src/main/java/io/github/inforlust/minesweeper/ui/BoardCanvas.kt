@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -30,7 +31,12 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.layer.CompositingStrategy
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -47,23 +53,25 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.Velocity
 import io.github.inforlust.minesweeper.game.Board
-import io.github.inforlust.minesweeper.game.CellState
-import io.github.inforlust.minesweeper.game.GameStatus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.ln
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 
 // 盤面の表示(iPhone 版 BoardView.swift と同じ考え方)。
 // マスごとに部品を作ると 64×64(4,096マス)で重くなるため、
-// 盤面は 1 枚のキャンバスにまとめて描き、しかも「画面に見えている範囲」だけを描く。
+// 盤面は 1 枚のキャンバスにまとめて描き、しかも「画面に見えている範囲+余白」だけを描く。
+// 描いた盤面は取っておき、スクロール中はそれをずらすだけにする(BoardRecording)。
 // 一本指でスクロール(慣性あり)、二本指で拡大縮小(100% を通るときに一瞬止まる)。
 
 /**
@@ -139,6 +147,22 @@ class BoardViewport(
         clampOffsets()
     }
 
+    /**
+     * 画面に見えている盤面の範囲(盤面の座標)。
+     * margin を付けると、画面の大きさに対するその割合だけ上下左右に広げる(盤面の外には広げない)
+     */
+    fun window(margin: Float = 0f): IntRect {
+        // GPU で扱える画像の大きさ(古い機種で 4096)を超えない範囲で広げる
+        val mx = min(viewWidth * margin, max((MAX_WINDOW_PX - viewWidth) / 2, 0f))
+        val my = min(viewHeight * margin, max((MAX_WINDOW_PX - viewHeight) / 2, 0f))
+        return IntRect(
+            left = floor(max(offsetX - mx, 0f)).toInt(),
+            top = floor(max(offsetY - my, 0f)).toInt(),
+            right = ceil(min(offsetX + viewWidth + mx, contentWidth)).toInt(),
+            bottom = ceil(min(offsetY + viewHeight + my, contentHeight)).toInt(),
+        )
+    }
+
     /** 画面上の点がどのマスか */
     fun cellAt(viewPoint: Offset): Int? {
         val x = offsetX + viewPoint.x - padding
@@ -175,7 +199,16 @@ class BoardViewport(
     /** 100% で止まっている間は、止まった瞬間の指の開き具合を持つ */
     private var holdScale: Float? = null
 
+    /** 二本指で拡大縮小している間か(大きさが毎回変わるので、描いた盤面を取っておかない) */
+    var pinching by mutableStateOf(false)
+        private set
+
+    fun endPinch() {
+        pinching = false
+    }
+
     fun beginPinch() {
+        pinching = true
         pinchStartZoom = zoom
         pinchReferenceScale = 1f
         pinchRawScale = 1f
@@ -244,6 +277,7 @@ class BoardViewport(
     companion object {
         const val SPACING_DP = 2f
         const val PADDING_DP = 8f
+        private const val MAX_WINDOW_PX = 4094f
         /** 100% から抜け出すのに必要な指の動き(約 12%) */
         const val HOLD_THRESHOLD = 0.12f
     }
@@ -276,6 +310,8 @@ fun BoardCanvas(
     val textMeasurer = rememberTextMeasurer()
     val symbols = remember { SymbolCache() }
     val sprites = remember { PixelSprites() }
+    val layer = rememberGraphicsLayer()
+    val recording = remember(layer) { BoardRecording(layer) }
 
     // 長押しと判定されるまでの時間を、設定の値にする
     val baseConfiguration = LocalViewConfiguration.current
@@ -301,9 +337,18 @@ fun BoardCanvas(
                     panAndZoom(viewport, scope, decay) { currentOnSnap() }
                 },
         ) {
-            boardVersion // 盤面が変わったら描き直す
-            if (colors.isBeveled) drawPixelBoard(board, viewport, colors, sprites, density)
-            else drawBoard(board, viewport, colors, symbols, textMeasurer, density)
+            val cell = viewport.cell
+            val exact = !viewport.pinching
+            val paint: DrawScope.(IntRect) -> Unit = { window ->
+                if (colors.isBeveled) drawPixelBoard(board, window, cell, viewport.padding, colors, sprites, density)
+                else drawBoard(board, window, cell, viewport.pitch, viewport.padding, colors, symbols, textMeasurer, density, exact)
+            }
+            if (exact) {
+                // 盤面が変わったら(boardVersion)描き直す
+                with(recording) { drawRecorded(viewport, RecordingKey(board, boardVersion, cell, colors, density), paint) }
+            } else {
+                translate(-viewport.offsetX, -viewport.offsetY) { paint(viewport.window()) }
+            }
         }
     }
 }
@@ -352,6 +397,7 @@ private suspend fun PointerInputScope.panAndZoom(
                 }
             }
         } while (event.changes.any { it.pressed })
+        if (pinching) viewport.endPinch()
 
         if (panning && !pinching) {
             viewport.fling(tracker.calculateVelocity(), scope, decay)
@@ -359,22 +405,82 @@ private suspend fun PointerInputScope.panAndZoom(
     }
 }
 
-/** 数字の文字は、マスの大きさや色が変わったときだけ作り直す */
-private class SymbolCache {
+/** 描いて取っておいた盤面が、まだ使えるかどうかを決めるもの */
+private data class RecordingKey(
+    val board: Board,
+    val boardVersion: Int,
+    val cell: Float,
+    val colors: GameColors,
+    val density: Density,
+)
+
+/**
+ * 描いた盤面を 1 枚の画像として取っておき、スクロール中は位置をずらすだけにする。
+ * Ultra の盤面全体は大きすぎるので、見えている範囲に余白を足した分だけを持つ。
+ * 盤面・テーマ・マスの大きさが変わったときと、余白の外までスクロールしたときだけ描き直す
+ */
+private class BoardRecording(private val layer: GraphicsLayer) {
+    private var key: RecordingKey? = null
+    private var window = IntRect.Zero
+
+    fun DrawScope.drawRecorded(viewport: BoardViewport, newKey: RecordingKey, paint: DrawScope.(IntRect) -> Unit) {
+        val visible = viewport.window()
+        if (visible.isEmpty) return
+        if (key != newKey || !window.contains(visible)) {
+            val area = viewport.window(MARGIN)
+            key = newKey
+            window = area
+            layer.compositingStrategy = CompositingStrategy.Offscreen
+            layer.record(area.size) {
+                translate(-area.left.toFloat(), -area.top.toFloat()) { paint(area) }
+            }
+        }
+        // 画素の位置にそろえて、ずらしてもぼやけないようにする
+        translate(
+            (window.left - viewport.offsetX).roundToInt().toFloat(),
+            (window.top - viewport.offsetY).roundToInt().toFloat(),
+        ) { drawLayer(layer) }
+    }
+
+    private fun IntRect.contains(other: IntRect) =
+        left <= other.left && top <= other.top && right >= other.right && bottom >= other.bottom
+
+    private companion object {
+        /** 上下左右に足す余白(画面の大きさに対する割合)。持つ画像は最大で画面の 2.25 倍 */
+        const val MARGIN = 0.25f
+    }
+}
+
+/**
+ * 数字の文字は、マスの大きさや色が変わったときだけ作り直す。
+ * ピンチ中は大きさが毎回変わるので、近い大きさのものを拡大・縮小して使い回し、指を離したら作り直す
+ */
+internal class SymbolCache {
     private var cellPx = -1f
     private var colorsKey: GameColors? = null
     var numbers: List<TextLayoutResult> = emptyList()
         private set
+    /** 数字を描くときの拡大率 */
+    var numberScale = 1f
+        private set
 
-    fun prepare(cell: Float, colors: GameColors, measurer: TextMeasurer, density: Density) {
-        if (cell == cellPx && colors == colorsKey) return
-        cellPx = cell
-        colorsKey = colors
-        numbers = measureNumbers(colors, with(density) { (cell * 0.6f).toSp() }, measurer, cell * 0.25f)
+    fun prepare(cell: Float, colors: GameColors, exact: Boolean, measure: () -> List<TextLayoutResult>) {
+        val usable = colors == colorsKey && if (exact) cell == cellPx else cell / cellPx in REUSABLE
+        if (!usable) {
+            cellPx = cell
+            colorsKey = colors
+            numbers = measure()
+        }
+        numberScale = cell / cellPx
+    }
+
+    private companion object {
+        /** 拡大・縮小しても粗さが目立たない範囲 */
+        val REUSABLE = 0.75f..1.34f
     }
 }
 
-/** 1〜8 の数字の文字。モダンは丸みのある太字を光らせ、レトロは等幅の太字 */
+/** モダンの 1〜8 の数字の文字(光る太字)。レトロの数字はドット絵(PixelArt.kt) */
 internal fun measureNumbers(colors: GameColors, fontSize: TextUnit, measurer: TextMeasurer, glowRadius: Float): List<TextLayoutResult> =
     (1..8).map { n ->
         val color = colors.numbers[n - 1]
@@ -384,143 +490,109 @@ internal fun measureNumbers(colors: GameColors, fontSize: TextUnit, measurer: Te
                 color = color,
                 fontSize = fontSize,
                 fontWeight = FontWeight.Black,
-                fontFamily = if (colors.monospacedNumbers) FontFamily.Monospace else FontFamily.SansSerif,
+                fontFamily = FontFamily.SansSerif,
                 shadow = if (colors.glow) Shadow(color.copy(alpha = 0.85f), blurRadius = glowRadius) else null,
             ),
         )
     }
 
-/** 隠れたマスの縁取り:レトロは立体の縁、モダンはネオンの光る線 */
-internal fun DrawScope.drawHiddenEdges(colors: GameColors, cell: Float, hiddenOutline: Path, lightPath: Path, darkPath: Path) {
-    val light = colors.bevelLight
-    val dark = colors.bevelDark
-    if (light != null && dark != null) {
-        drawPath(lightPath, light)
-        drawPath(darkPath, dark)
-    } else if (colors.glow) {
-        drawPath(hiddenOutline, colors.hiddenBorder.copy(alpha = 0.22f), style = Stroke(width = cell * 0.14f))
-        drawPath(hiddenOutline, colors.hiddenBorder.copy(alpha = 0.9f), style = Stroke(width = max(cell * 0.045f, 1f)))
+/** モダンの隠れたマスの縁取り:太く薄い線の上に細く明るい線を重ねて、ネオンのように光らせる */
+internal fun DrawScope.drawNeonEdges(colors: GameColors, cell: Float, outline: Path) {
+    drawPath(outline, colors.hiddenBorder.copy(alpha = 0.22f), style = Stroke(width = cell * 0.14f))
+    drawPath(outline, colors.hiddenBorder.copy(alpha = 0.9f), style = Stroke(width = max(cell * 0.045f, 1f)))
+}
+
+/** 盤面のうち window(盤面の座標)にかかるマスを順にたどる */
+internal inline fun forEachCell(board: Board, window: IntRect, pitch: Float, padding: Float, action: (index: Int, left: Float, top: Float) -> Unit) {
+    val firstColumn = max(floor((window.left - padding) / pitch).toInt(), 0)
+    val lastColumn = min(floor((window.right - padding) / pitch).toInt(), board.columns - 1)
+    val firstRow = max(floor((window.top - padding) / pitch).toInt(), 0)
+    val lastRow = min(floor((window.bottom - padding) / pitch).toInt(), board.rows - 1)
+    for (row in firstRow..lastRow) {
+        for (column in firstColumn..lastColumn) {
+            action(row * board.columns + column, padding + column * pitch, padding + row * pitch)
+        }
     }
 }
 
-internal fun Path.addCell(rect: Rect, radius: CornerRadius) {
-    if (radius.x <= 0f) addRect(rect) else addRoundRect(RoundRect(rect, radius))
-}
-
+/** モダンの盤面。window にかかるマスだけを、同じ色ごとにまとめて塗る */
 private fun DrawScope.drawBoard(
     board: Board,
-    viewport: BoardViewport,
+    window: IntRect,
+    cell: Float,
+    pitch: Float,
+    padding: Float,
     colors: GameColors,
     symbols: SymbolCache,
     measurer: TextMeasurer,
     density: Density,
+    exact: Boolean,
 ) {
-    val cell = viewport.cell
-    val pitch = viewport.pitch
-    val padding = viewport.padding
-    val ox = viewport.offsetX
-    val oy = viewport.offsetY
-
-    val firstColumn = max(floor((ox - padding) / pitch).toInt(), 0)
-    val lastColumn = min(floor((ox + size.width - padding) / pitch).toInt(), board.columns - 1)
-    val firstRow = max(floor((oy - padding) / pitch).toInt(), 0)
-    val lastRow = min(floor((oy + size.height - padding) / pitch).toInt(), board.rows - 1)
-    if (firstColumn > lastColumn || firstRow > lastRow) return
-
     // 縮小してマスがとても小さいときは、数字や記号を省いて色だけで描く(軽さ優先)
     val showSymbols = cell >= 9f * density.density
-    if (showSymbols) symbols.prepare(cell, colors, measurer, density)
+    if (showSymbols) {
+        symbols.prepare(cell, colors, exact) {
+            measureNumbers(colors, with(density) { (cell * 0.6f).toSp() }, measurer, cell * 0.25f)
+        }
+    }
 
     val radius = CornerRadius(cell * colors.cornerRatio)
-    val hiddenPath = Path()
-    val revealedPath = Path()
-    val lightPath = Path()
-    val darkPath = Path()
-    val bevelWidth = max(1.5f * density.density, cell * 0.12f)
-    val beveled = colors.isBeveled
-    var explodedRect: Rect? = null
-    val gameOver = board.status == GameStatus.LOST
-
-    translate(-ox, -oy) {
-        // 1 回目:同じ色のマスをまとめて 1 回で塗る
-        for (row in firstRow..lastRow) {
-            for (column in firstColumn..lastColumn) {
-                val index = row * board.columns + column
-                val rect = Rect(padding + column * pitch, padding + row * pitch, padding + column * pitch + cell, padding + row * pitch + cell)
-                when (board.state(index)) {
-                    CellState.HIDDEN, CellState.FLAGGED -> {
-                        hiddenPath.addCell(rect, radius)
-                        if (beveled) {
-                            bevelPath(true, bevelWidth, rect.left, rect.top, rect.right, rect.bottom, lightPath)
-                            bevelPath(false, bevelWidth, rect.left, rect.top, rect.right, rect.bottom, darkPath)
-                        }
-                    }
-                    CellState.REVEALED ->
-                        if (board.explodedIndex == index) explodedRect = rect
-                        else revealedPath.addCell(rect, radius)
-                }
-            }
+    val hidden = Path()
+    val revealed = Path()
+    var exploded: Path? = null
+    forEachCell(board, window, pitch, padding) { index, left, top ->
+        val shape = RoundRect(left, top, left + cell, top + cell, radius)
+        val face = board.face(index)
+        when {
+            face.isClosed -> hidden.addRoundRect(shape)
+            face == CellFace.EXPLODED -> exploded = Path().apply { addRoundRect(shape) }
+            else -> revealed.addRoundRect(shape)
         }
-        drawPath(revealedPath, colors.revealedCell)
-        drawPath(revealedPath, colors.revealedBorder, style = Stroke(width = max(1f, cell * 0.03f)))
-        drawPath(hiddenPath, colors.hiddenCell)
-        drawHiddenEdges(colors, cell, hiddenPath, lightPath, darkPath)
-        explodedRect?.let {
-            val p = Path().apply { addCell(it, radius) }
-            drawPath(p, colors.exploded)
-            if (colors.glow) drawPath(p, colors.exploded.copy(alpha = 0.5f), style = Stroke(width = cell * 0.12f))
-        }
-        if (!showSymbols) return@translate
+    }
+    drawPath(revealed, colors.revealedCell)
+    drawPath(revealed, colors.revealedBorder, style = Stroke(width = max(1f, cell * 0.03f)))
+    drawPath(hidden, colors.hiddenCell)
+    drawNeonEdges(colors, cell, hidden)
+    exploded?.let {
+        drawPath(it, colors.exploded)
+        drawPath(it, colors.exploded.copy(alpha = 0.5f), style = Stroke(width = cell * 0.12f))
+    }
+    if (!showSymbols) return
 
-        // 2 回目:数字と記号
-        for (row in firstRow..lastRow) {
-            for (column in firstColumn..lastColumn) {
-                val index = row * board.columns + column
-                val rect = Rect(padding + column * pitch, padding + row * pitch, padding + column * pitch + cell, padding + row * pitch + cell)
-                drawCellSymbol(board, index, rect, colors, symbols, gameOver)
-            }
+    // 数字と記号は、マスの色の上に重ねる
+    forEachCell(board, window, pitch, padding) { index, left, top ->
+        val face = board.face(index)
+        if (!face.isPlain) {
+            drawCellSymbol(face, Rect(left, top, left + cell, top + cell), colors, symbols.numbers, symbols.numberScale)
         }
     }
 }
 
-/** マスの中身(数字・旗・地雷・間違った旗の×)を描く。読み上げ用の盤面でも使う */
+/** モダンのマスの中身(数字・旗・地雷・間違った旗の×)を描く。読み上げ用の盤面でも使う */
 internal fun DrawScope.drawCellSymbol(
-    board: Board,
-    index: Int,
+    face: CellFace,
     rect: Rect,
     colors: GameColors,
     numbers: List<TextLayoutResult>,
-    gameOver: Boolean,
+    numberScale: Float = 1f,
 ) {
-    when (board.state(index)) {
-        CellState.HIDDEN -> Unit
-        CellState.FLAGGED ->
-            if (gameOver && !board.isMine(index)) drawCross(rect, colors.wrongFlag)
-            else drawFlag(rect, colors.flag)
-        CellState.REVEALED ->
-            if (board.isMine(index)) {
-                drawMine(rect, if (board.explodedIndex == index) colors.mineOnExploded else colors.mine)
-            } else {
-                val n = board.adjacentMines(index)
-                if (n > 0 && numbers.size >= n) {
-                    val layout = numbers[n - 1]
-                    drawText(
-                        layout,
-                        topLeft = Offset(rect.center.x - layout.size.width / 2f, rect.center.y - layout.size.height / 2f),
-                    )
-                }
+    when (face) {
+        CellFace.HIDDEN, CellFace.BLANK -> Unit
+        CellFace.FLAG -> drawFlag(rect, colors.flag)
+        CellFace.WRONG_FLAG -> drawCross(rect, colors.wrongFlag)
+        CellFace.MINE -> drawMine(rect, colors.mine)
+        CellFace.EXPLODED -> drawMine(rect, colors.mineOnExploded)
+        else -> {
+            val layout = numbers[face.number - 1]
+            scale(numberScale, pivot = rect.center) {
+                drawText(
+                    layout,
+                    topLeft = Offset(rect.center.x - layout.size.width / 2f, rect.center.y - layout.size.height / 2f),
+                )
             }
+        }
     }
 }
-
-private fun DrawScope.drawCellSymbol(
-    board: Board,
-    index: Int,
-    rect: Rect,
-    colors: GameColors,
-    symbols: SymbolCache,
-    gameOver: Boolean,
-) = drawCellSymbol(board, index, rect, colors, symbols.numbers, gameOver)
 
 private fun DrawScope.drawFlag(rect: Rect, color: Color) {
     val w = rect.width

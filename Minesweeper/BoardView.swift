@@ -3,7 +3,8 @@ import UIKit
 
 // 盤面の表示。
 // マスごとに部品を作ると 64×64(4,096マス)で重くなるため、
-// 盤面は 1 枚のビューにまとめて描き、しかも「画面に見えている範囲」だけを描く。
+// 盤面は 1 枚のビューにまとめて描き、しかも「画面に見えている範囲+余白」だけを描く。
+// 余白の内側でスクロールしている間は、描いたビューがずれるだけで描き直さない。
 // スクロールは UIKit の UIScrollView、拡大縮小は二本指のピンチで行う。
 // VoiceOver 用には、マスごとの読み上げ要素を必要になったときだけ作る。
 
@@ -67,7 +68,7 @@ final class BoardScrollView: UIScrollView {
     /// 実際に描くマスの大きさ(= 100% のときの大きさ × 拡大率)
     private(set) var cellSize: CGFloat = 20
 
-    private let canvas = BoardCanvasView()
+    let canvas = BoardCanvasView()
     private let tap = UITapGestureRecognizer()
     private let longPress = UILongPressGestureRecognizer()
     private let pinch = UIPinchGestureRecognizer()
@@ -87,6 +88,12 @@ final class BoardScrollView: UIScrollView {
     private var pinchReferenceScale: CGFloat = 1
     /// 100% で止まっている間は、止まった瞬間の指の開き具合を持つ
     private var holdScale: CGFloat?
+    /// 二本指で拡大縮小している間か
+    private(set) var isPinching = false
+    /// 見えている範囲の上下左右に、余分に描いておく量(画面の大きさに対する割合)
+    private static let canvasMargin: CGFloat = 0.25
+    /// 盤面の広さが変わったなどで、描画用ビューを置き直す必要があるか
+    private var needsCanvasPlacement = true
     /// 100% から抜け出すのに必要な指の動き(約 12%)
     private static let holdThreshold: CGFloat = 0.12
 
@@ -192,6 +199,11 @@ final class BoardScrollView: UIScrollView {
         let insetX = max((bounds.width - contentSize.width) / 2, 0)
         let insetY = max((bounds.height - contentSize.height) / 2, 0)
         contentInset = UIEdgeInsets(top: insetY, left: insetX, bottom: insetY, right: insetX)
+        redrawFromScratch()
+    }
+
+    private func redrawFromScratch() {
+        needsCanvasPlacement = true
         canvas.setNeedsDisplay()
         setNeedsLayout()
     }
@@ -207,10 +219,23 @@ final class BoardScrollView: UIScrollView {
         if bounds.width != laidOutWidth {
             relayoutBoard()
         }
-        // 描画用ビューは常に「見えている範囲」にだけ置く(メモリも描画量も画面1枚分で済む)
+        // 描画用ビューは「見えている範囲+余白」にだけ置く(メモリは最大でも画面 2.25 枚分で済む)。
+        // スクロールしても、余白の外に出るまでは置き直さない=描き直さない
         let content = CGRect(origin: .zero, size: contentSize)
         let visible = bounds.intersection(content)
-        let target = visible.isNull ? .zero : visible.integral
+        guard !visible.isNull else {
+            canvas.frame = .zero
+            needsCanvasPlacement = true
+            return
+        }
+        guard needsCanvasPlacement || !canvas.frame.contains(visible) else { return }
+        needsCanvasPlacement = false
+        // ピンチ中は大きさが変わり続けて毎回描き直すので、余白は付けない
+        let margin = isPinching ? 0 : Self.canvasMargin
+        let target = visible
+            .insetBy(dx: -bounds.width * margin, dy: -bounds.height * margin)
+            .intersection(content)
+            .integral
         if canvas.frame != target {
             canvas.frame = target
             canvas.setNeedsDisplay()
@@ -255,13 +280,17 @@ final class BoardScrollView: UIScrollView {
     // MARK: ピンチで拡大縮小(100% を通るときに一瞬止まる)
 
     @objc private func handlePinch(_ gesture: UIPinchGestureRecognizer) {
-        switch gesture.state {
+        pinch(gesture.state, scale: gesture.scale, at: gesture.location(in: self))
+    }
+
+    func pinch(_ state: UIGestureRecognizer.State, scale raw: CGFloat, at focus: CGPoint) {
+        switch state {
         case .began:
+            isPinching = true
             pinchStartZoom = zoom
-            pinchReferenceScale = gesture.scale
+            pinchReferenceScale = raw
             holdScale = nil
         case .changed:
-            let raw = gesture.scale
             var newZoom: CGFloat
 
             if let hold = holdScale {
@@ -286,9 +315,12 @@ final class BoardScrollView: UIScrollView {
                     Haptics.snap()
                 }
             }
-            setZoom(newZoom, focus: gesture.location(in: self))
+            setZoom(newZoom, focus: focus)
         default:
             holdScale = nil
+            // 決まった大きさで、数字や記号をきれいに描き直す
+            isPinching = false
+            redrawFromScratch()
         }
     }
 
@@ -433,8 +465,14 @@ final class BoardCellAccessibilityElement: UIAccessibilityElement {
 final class BoardCanvasView: UIView {
     weak var owner: BoardScrollView?
 
-    /// マスの大きさやテーマが変わったときだけ作り直す、数字と記号の画像
-    private var cachedSize: CGFloat = -1
+    /// 数字と記号の画像。マスの大きさやテーマが変わったときだけ作り直す。
+    /// ピンチ中は大きさが毎回変わるので、近い大きさのものを拡大・縮小して使い回す
+    private(set) var cachedSize: CGFloat = -1
+    /// 拡大・縮小しても粗さが目立たない範囲
+    private static let reusableRatio: ClosedRange<CGFloat> = 0.75...1.34
+    // 無駄な描き直しが増えていないかをテストで確かめるための回数
+    private(set) var drawCount = 0
+    private(set) var imageBuildCount = 0
     private var numberImages: [UIImage] = []
     private var flagImage: UIImage?
     private var wrongFlagImage: UIImage?
@@ -458,6 +496,7 @@ final class BoardCanvasView: UIView {
 
     override func draw(_ rect: CGRect) {
         guard let owner, let board = owner.board, let context = UIGraphicsGetCurrentContext() else { return }
+        drawCount += 1
         let palette = owner.palette
         let size = owner.cellSize
         let pitch = size + owner.spacing
@@ -466,7 +505,10 @@ final class BoardCanvasView: UIView {
             drawPixelBoard(rect, board: board, palette: palette, context: context)
             return
         }
-        prepareImages(for: size, palette: palette)
+        // 縮小してマスがとても小さいときは、数字や記号を省いて色だけで描く(軽さ優先)
+        let showSymbols = size >= 9
+        if showSymbols { prepareImages(for: size, palette: palette, exact: !owner.isPinching) }
+        let imageScale = size / cachedSize
 
         // 盤面の座標で描く
         let origin = frame.origin
@@ -481,24 +523,14 @@ final class BoardCanvasView: UIView {
 
         let radius = size * palette.cornerRatio
         func add(_ path: CGMutablePath, _ r: CGRect) {
-            if radius > 0 {
-                path.addRoundedRect(in: r, cornerWidth: radius, cornerHeight: radius)
-            } else {
-                path.addRect(r)
-            }
+            path.addRoundedRect(in: r, cornerWidth: radius, cornerHeight: radius)
         }
 
         let hiddenPath = CGMutablePath()
         let revealedPath = CGMutablePath()
-        // レトロの立体の縁(左上が明るく、右下が暗い)
-        let bevelLightPath = CGMutablePath()
-        let bevelDarkPath = CGMutablePath()
-        let bevel = max(1.5, size * 0.12)
         var explodedRect: CGRect?
         var symbols: [(UIImage, CGRect)] = []
         let gameOver = board.status == .lost
-        // 縮小してマスがとても小さいときは、数字や記号を省いて色だけで描く(軽さ優先)
-        let showSymbols = size >= 9
 
         for row in firstRow...lastRow {
             for column in firstColumn...lastColumn {
@@ -510,9 +542,6 @@ final class BoardCanvasView: UIView {
                 switch cell.state {
                 case .hidden, .flagged:
                     add(hiddenPath, cellRect)
-                    if palette.isBeveled {
-                        Self.addBevel(light: bevelLightPath, dark: bevelDarkPath, rect: cellRect, width: bevel)
-                    }
                     if cell.state == .flagged, showSymbols {
                         let image = (gameOver && !cell.isMine) ? wrongFlagImage : flagImage
                         if let image { symbols.append((image, cellRect)) }
@@ -546,24 +575,15 @@ final class BoardCanvasView: UIView {
         context.addPath(hiddenPath)
         context.setFillColor(palette.hiddenCell.cgColor)
         context.fillPath()
-        if palette.isBeveled, let light = palette.bevelLight, let dark = palette.bevelDark {
-            context.addPath(bevelLightPath)
-            context.setFillColor(light.cgColor)
-            context.fillPath()
-            context.addPath(bevelDarkPath)
-            context.setFillColor(dark.cgColor)
-            context.fillPath()
-        } else if palette.glow {
-            // ネオン:太く薄い線の上に、細く明るい線を重ねて光って見せる(影の処理より軽い)
-            context.addPath(hiddenPath)
-            context.setStrokeColor(palette.hiddenBorder.withAlphaComponent(0.22).cgColor)
-            context.setLineWidth(max(1, size * 0.14))
-            context.strokePath()
-            context.addPath(hiddenPath)
-            context.setStrokeColor(palette.hiddenBorder.withAlphaComponent(0.9).cgColor)
-            context.setLineWidth(max(0.75, size * 0.045))
-            context.strokePath()
-        }
+        // ネオン:太く薄い線の上に、細く明るい線を重ねて光って見せる(影の処理より軽い)
+        context.addPath(hiddenPath)
+        context.setStrokeColor(palette.hiddenBorder.withAlphaComponent(0.22).cgColor)
+        context.setLineWidth(max(1, size * 0.14))
+        context.strokePath()
+        context.addPath(hiddenPath)
+        context.setStrokeColor(palette.hiddenBorder.withAlphaComponent(0.9).cgColor)
+        context.setLineWidth(max(0.75, size * 0.045))
+        context.strokePath()
 
         if let explodedRect {
             let path = CGMutablePath()
@@ -574,51 +594,32 @@ final class BoardCanvasView: UIView {
         }
 
         for (image, cellRect) in symbols {
-            let s = image.size
+            let s = CGSize(width: image.size.width * imageScale, height: image.size.height * imageScale)
             image.draw(in: CGRect(x: cellRect.midX - s.width / 2, y: cellRect.midY - s.height / 2,
                                   width: s.width, height: s.height))
         }
     }
 
-    private static func addBevel(light: CGMutablePath, dark: CGMutablePath, rect r: CGRect, width w: CGFloat) {
-        light.addLines(between: [
-            CGPoint(x: r.minX, y: r.maxY), CGPoint(x: r.minX, y: r.minY), CGPoint(x: r.maxX, y: r.minY),
-            CGPoint(x: r.maxX - w, y: r.minY + w), CGPoint(x: r.minX + w, y: r.minY + w), CGPoint(x: r.minX + w, y: r.maxY - w),
-        ])
-        light.closeSubpath()
-        dark.addLines(between: [
-            CGPoint(x: r.maxX, y: r.minY), CGPoint(x: r.maxX, y: r.maxY), CGPoint(x: r.minX, y: r.maxY),
-            CGPoint(x: r.minX + w, y: r.maxY - w), CGPoint(x: r.maxX - w, y: r.maxY - w), CGPoint(x: r.maxX - w, y: r.minY + w),
-        ])
-        dark.closeSubpath()
-    }
-
-    /// 数字と記号を、今のマスの大きさ・テーマに合わせて一度だけ画像にしておく
-    private func prepareImages(for size: CGFloat, palette: ThemePalette) {
-        guard size != cachedSize else { return }
+    /// 数字と記号を、今のマスの大きさ・テーマに合わせて一度だけ画像にしておく(モダン)。
+    /// exact が false なら、近い大きさの画像があれば作り直さない
+    private func prepareImages(for size: CGFloat, palette: ThemePalette, exact: Bool) {
+        let isUsable = exact ? size == cachedSize : Self.reusableRatio.contains(size / cachedSize)
+        guard !isUsable else { return }
         cachedSize = size
+        imageBuildCount += 1
 
         let fontSize = size * 0.6
-        let font: UIFont
-        if palette.monospacedNumbers {
-            font = UIFont.monospacedSystemFont(ofSize: fontSize, weight: .black)
-        } else {
-            let base = UIFont.systemFont(ofSize: fontSize, weight: .heavy)
-            font = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: fontSize) } ?? base
-        }
-        // モダンは数字もネオンのように光らせる(画像に焼き込むので描画は軽いまま)
-        let glowRadius = palette.glow ? size * 0.12 : 0
+        let base = UIFont.systemFont(ofSize: fontSize, weight: .heavy)
+        let font = base.fontDescriptor.withDesign(.rounded).map { UIFont(descriptor: $0, size: fontSize) } ?? base
+        // 数字もネオンのように光らせる(画像に焼き込むので描画は軽いまま)
+        let glowRadius = size * 0.12
         numberImages = (1...8).map { n in
             let color = palette.numbers[n - 1]
-            var attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: color]
-            if glowRadius > 0 {
-                let shadow = NSShadow()
-                shadow.shadowColor = color.withAlphaComponent(0.9)
-                shadow.shadowBlurRadius = glowRadius
-                shadow.shadowOffset = .zero
-                attributes[.shadow] = shadow
-            }
-            let text = NSAttributedString(string: "\(n)", attributes: attributes)
+            let shadow = NSShadow()
+            shadow.shadowColor = color.withAlphaComponent(0.9)
+            shadow.shadowBlurRadius = glowRadius
+            shadow.shadowOffset = .zero
+            let text = NSAttributedString(string: "\(n)", attributes: [.font: font, .foregroundColor: color, .shadow: shadow])
             let textSize = text.size()
             let canvas = CGSize(width: textSize.width + glowRadius * 4, height: textSize.height + glowRadius * 4)
             let renderer = UIGraphicsImageRenderer(size: canvas)

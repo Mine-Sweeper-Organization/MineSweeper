@@ -235,6 +235,35 @@ struct SegmentDisplay: View {
     }
 }
 
+/// 盤面の外で使うレトロのドット絵。色も大きさも決まっているので、最初に使うとき一度だけ画像にする
+@MainActor
+enum PixelIcons {
+    static let faceSmile = face(PixelArt.faceSmile)
+    static let faceWon = face(PixelArt.faceWon)
+    static let faceLost = face(PixelArt.faceLost)
+    static let scroll = icon(PixelArt.scroll) { ch in
+        switch ch {
+        case "P": return PixelArt.parchment
+        case "S": return ThemePalette.retro.accent
+        default: return ThemePalette.retro.mine
+        }
+    }
+
+    private static func face(_ art: [String]) -> UIImage {
+        icon(art) { ch in
+            switch ch {
+            case "Y": return PixelArt.faceYellow
+            case "W": return .white
+            default: return ThemePalette.retro.mine
+            }
+        }
+    }
+
+    private static func icon(_ art: [String], color: (Character) -> UIColor) -> UIImage {
+        PixelArt.image(art, dot: 2, scale: UIScreen.main.scale, color: color)
+    }
+}
+
 // MARK: - 盤面コードのアイコン
 
 /// 盤面コード(唱えると同じ盤面がよみがえる呪文)のアイコン。文字の書かれた巻物と、きらめき。
@@ -244,14 +273,7 @@ struct ScrollIcon: View {
 
     var body: some View {
         if palette.isBeveled {
-            Image(uiImage: PixelArt.image(PixelArt.scroll, dot: 2, scale: UIScreen.main.scale) { ch in
-                switch ch {
-                case "P": return PixelArt.parchment
-                case "S": return palette.accent
-                default: return palette.mine
-                }
-            })
-            .interpolation(.none)
+            Image(uiImage: PixelIcons.scroll).interpolation(.none)
         } else {
             ZStack {
                 ScrollLines().stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))

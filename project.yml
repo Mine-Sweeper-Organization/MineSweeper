@@ -20,7 +20,18 @@ targets:
         TARGETED_DEVICE_FAMILY: "1"
         SWIFT_VERSION: "5.0"
     scheme:
-      testTargets: [MinesweeperUITests]
+      testTargets: [MinesweeperTests, MinesweeperUITests]
+  MinesweeperTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [MinesweeperTests]
+    dependencies:
+      - target: Minesweeper
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.example.minesweeper.tests
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
   MinesweeperUITests:
     type: bundle.ui-testing
     platform: iOS
