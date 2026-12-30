@@ -48,12 +48,23 @@ jobs:
         run: |
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
           xcrun simctl bootstatus "$udid" -b
-          status=0
-          xcodebuild test-without-building \
-            -project Minesweeper.xcodeproj -scheme Minesweeper \
-            -destination "id=$udid" -derivedDataPath DerivedData \
-            -parallel-testing-enabled NO -resultBundlePath result.xcresult \
-            > test.log 2>&1 || status=$?
+          run_tests() {
+            rm -rf result.xcresult
+            status=0
+            xcodebuild test-without-building \
+              -project Minesweeper.xcodeproj -scheme Minesweeper \
+              -destination "id=$udid" -derivedDataPath DerivedData \
+              -parallel-testing-enabled NO -resultBundlePath result.xcresult \
+              > test.log 2>&1 || status=$?
+          }
+          run_tests
+          # 起動直後のシミュレーターが遅く、操作テストが始まる前に時間切れになったときだけ、1 回やり直す。
+          # テストが不合格だったときはやり直さない
+          if [ "$status" != 0 ] && grep -q "failed to initialize for UI testing" test.log \
+            && ! grep -qE "^Test Case .* failed" test.log; then
+            echo "::notice::シミュレーターの準備が時間切れになったので、テストをやり直します"
+            run_tests
+          fi
           grep -E "^(Test Case .*(passed|failed)|REDRAW)" test.log | sed 's/^/::notice::/' || true
           grep -E '^/.*: error: ' test.log | sort -u | head -20 \
             | sed -E "s#^$GITHUB_WORKSPACE/([^:]+):([0-9]+): error: (.*)#::error file=\1,line=\2::\3#" || true
