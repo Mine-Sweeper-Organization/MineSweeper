@@ -12,6 +12,8 @@ final class RedrawTests: XCTestCase {
         for i in stride(from: 0, to: board.cells.count, by: 3) where !board.cells[i].isMine { board.reveal(i) }
         for i in stride(from: 0, to: board.cells.count, by: 7) where board.cells[i].state == .hidden { board.toggleFlag(i) }
         let view = BoardScrollView(frame: CGRect(x: 0, y: 0, width: 393, height: 600))
+        view.showsVerticalScrollIndicator = false
+        view.showsHorizontalScrollIndicator = false
         view.setTheme(theme)
         view.update(board: board, minimumCellSize: 0)
         display(view)
@@ -24,13 +26,16 @@ final class RedrawTests: XCTestCase {
         view.canvas.layer.displayIfNeeded()
     }
 
+    /// 今見えている絵の画素。縮小の誤差が混ざらないよう、描いたときと同じ細かさで取り出す
     private func pixels(_ view: BoardScrollView) -> [UInt8] {
-        let width = Int(view.bounds.width), height = Int(view.bounds.height)
+        let scale = view.canvas.contentScaleFactor
+        let width = Int(view.bounds.width * scale), height = Int(view.bounds.height * scale)
         var data = [UInt8](repeating: 0, count: width * height * 4)
         data.withUnsafeMutableBytes { buffer in
             let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
                                     bytesPerRow: width * 4, space: CGColorSpaceCreateDeviceRGB(),
                                     bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            context.scaleBy(x: scale, y: scale)
             context.translateBy(x: -view.bounds.minX, y: -view.bounds.minY)
             view.layer.render(in: context)
         }
@@ -69,9 +74,13 @@ final class RedrawTests: XCTestCase {
             fresh.canvas.setNeedsDisplay()
             display(fresh)
             let a = pixels(scrolled), b = pixels(fresh)
-            XCTAssertGreaterThan(Set(a).count, 8, "\(theme): 盤面が描かれていない")
-            let worst = zip(a, b).map { abs(Int($0) - Int($1)) }.max() ?? 0
-            XCTAssertLessThanOrEqual(worst, 8, "\(theme): スクロール後の絵が違う")
+            XCTAssertGreaterThan(Set(a.prefix(200_000)).count, 8, "\(theme): 盤面が描かれていない")
+            XCTAssertEqual(a.count, b.count)
+            if a != b {
+                let differences = zip(a, b).map { abs(Int($0) - Int($1)) }.filter { $0 > 2 }
+                print("REDRAW \(theme) picture: \(differences.count) of \(a.count) values differ, max \(differences.max() ?? 0)")
+                XCTAssertTrue(differences.isEmpty, "\(theme): スクロール後の絵が違う(\(differences.count) か所、最大 \(differences.max() ?? 0))")
+            }
         }
     }
 
