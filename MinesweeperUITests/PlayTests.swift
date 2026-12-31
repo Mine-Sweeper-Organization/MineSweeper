@@ -148,6 +148,7 @@ final class PlayTests: XCTestCase {
 
     func testInvalidCodeDifficultyAndPinch() {
         setTheme("モダン", shotName: "modern-1-settings")
+        expect(app.buttons["わざと失敗させる"], "記録が残るかの確認")
         enterCode("ZZ")
         expect(app.alerts["盤面コードが読み取れません"], "間違ったコードの案内が出ない")
         press(app.alerts.buttons["OK"])
