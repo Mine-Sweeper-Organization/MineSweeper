@@ -39,7 +39,7 @@ cd Minesweeper && xcodegen generate && open Minesweeper.xcodeproj
 
 ### Mac がない場合(GitHub Actions)
 iPhone 版のコードをプッシュすると、GitHub の Mac が自動でビルドし、描き直しの回数などのテスト(`MinesweeperTests/`)と、シミュレーターで実際に操作するテスト(`MinesweeperUITests/`)をして、両方のテーマの画面を撮ります。
-「Actions」タブの「iOS」から結果を見られ、画像は実行ページ下の `ios-build` からダウンロードできます(`all.png` に全画面をまとめています)。
+「Actions」タブの「iOS」から結果を見られ、画像は実行ページ下の `ios-build` からダウンロードできます(`all.png` に全画面をまとめています。テストが不合格だったときは、録画などの記録が `failures/` に入ります)。
 
 ### iPhone 実機で動かす
 iPhone を Mac に接続 → Signing & Capabilities で自分の Apple ID の Team を選ぶ → 実行先を iPhone にして ▶。

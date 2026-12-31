@@ -48,6 +48,13 @@ jobs:
         run: |
           udid=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
           xcrun simctl bootstatus "$udid" -b
+          # 起動直後は動きが遅く、最初の操作が間に合わないことがあるので、アプリを一度動かしておく
+          # (ここでの失敗は無視する。アプリに問題があれば、このあとのテストで分かる)
+          xcrun simctl install "$udid" DerivedData/Build/Products/Debug-iphonesimulator/Minesweeper.app \
+            && xcrun simctl launch "$udid" com.example.minesweeper \
+            && sleep 30 \
+            && xcrun simctl terminate "$udid" com.example.minesweeper \
+            || echo "::notice::テスト前にアプリを動かしておく準備ができませんでした"
           run_tests() {
             rm -rf result.xcresult
             status=0
@@ -63,6 +70,7 @@ jobs:
           if [ "$status" != 0 ] && grep -q "failed to initialize for UI testing" test.log \
             && ! grep -qE "^Test Case .* failed" test.log; then
             echo "::notice::シミュレーターの準備が時間切れになったので、テストをやり直します"
+            mv test.log test-1.log
             run_tests
           fi
           grep -E "^(Test Case .*(passed|failed)|REDRAW)" test.log | sed 's/^/::notice::/' || true
@@ -78,6 +86,10 @@ jobs:
           python3 -m venv venv && venv/bin/pip install -q pillow
           venv/bin/python .github/scripts/contact_sheet.py attachments screenshots
 
+      - name: 不合格だったテストの記録をまとめる
+        if: ${{ failure() && hashFiles('attachments/manifest.json') != '' }}
+        run: python3 .github/scripts/failure_records.py attachments failures
+
       - uses: actions/upload-artifact@v7
         if: always()
         with:
@@ -86,4 +98,6 @@ jobs:
             screenshots/
             build.log
             test.log
+            test-1.log
+            failures/
           if-no-files-found: warn
