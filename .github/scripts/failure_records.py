@@ -1,10 +1,11 @@
 """不合格だったテストの記録(録画、画面の構成など)を、読める名前でまとめる。
-画面の構成は、画像を開かなくても調べられるようにログにも出す。
+画面の構成は、画像を開かなくても調べられるようにログにも出す(盤面のマスは多いので数だけ)。
 使い方: failure_records.py <書き出した添付のフォルダ> <出力先フォルダ>"""
-import json, pathlib, re, shutil, sys
+import json, pathlib, re, shutil, sys, time
 
 src, out = map(pathlib.Path, sys.argv[1:3])
 LOG_LINES = 200
+hierarchies = []
 for test in json.loads((src / "manifest.json").read_text()):
     seen = set()
     for a in test["attachments"]:
@@ -28,4 +29,11 @@ for test in json.loads((src / "manifest.json").read_text()):
         shutil.copy(file, target)
         print(target)
         if name.startswith("App UI hierarchy"):
-            print("\n".join(data.decode("utf-8", "replace").splitlines()[:LOG_LINES]))
+            hierarchies.append((target, data.decode("utf-8", "replace").splitlines()))
+
+for target, lines in hierarchies:
+    shown = [re.sub(r" <AX element.*?>|, 0x[0-9a-f]+", "", l) for l in lines if not re.search(r"\d行\d+列", l)]
+    print(f"== {target.name}(マス {len(lines) - len(shown)} 個は省略)")
+    print("\n".join(shown[:LOG_LINES]), flush=True)
+    # 終了から約 5 秒でログの読み取りが打ち切られ、続きが消えるので、出終わるまで待つ
+    time.sleep(min(len(shown), LOG_LINES) * 0.1)
