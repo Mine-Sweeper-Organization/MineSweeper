@@ -1,0 +1,225 @@
+Application, 0x101b55dc0, pid: 27695, label: 'マインスイーパー' <App element pid: 27695>
+  Window (Main), 0x101b53720, {{0.0, 0.0}, {375.0, 667.0}} <AX element pid: 27695, elementOrHash.elementID: 4486939968.3>
+    Other, 0x101b53ae0, {{0.0, 0.0}, {375.0, 667.0}} <AX element pid: 27695, elementOrHash.elementID: 4486917664.4>
+      Other, 0x101b53c00, {{0.0, 0.0}, {375.0, 667.0}} <AX element pid: 27695, elementOrHash.elementID: 4487000688.5>
+        Other, 0x101b53f60, {{0.0, 0.0}, {375.0, 667.0}} <AX element pid: 27695, elementOrHash.elementID: 4496365728.6>
+          Other, 0x101b53840, {{0.0, 0.0}, {375.0, 667.0}} <AX element pid: 27695, elementOrHash.elementID: 4497782560.7>
+            Other, 0x101b53960, {{-19.6, -22.6}, {439.2, 738.2}} <AX element pid: 27695, elementOrHash.elementID: 4496395264.8>
+            Button, 0x101b53d20, {{16.0, 36.0}, {213.0, 36.5}}, label: '難易度: Very Easy' <AX element pid: 27695, elementOrHash.elementID: 4496536480.9>
+              Button, 0x101b53e40, {{16.0, 36.0}, {213.0, 36.5}} <AX element pid: 27695, elementOrHash.elementID: 4487007168.21>
+                Other, 0x101b51d10, {{16.0, 36.0}, {213.0, 36.5}} <AX element pid: 27695, elementOrHash.elementID: 4497784768.106>
+                  StaticText, 0x101b51e30, {{28.0, 44.0}, {78.0, 20.5}}, label: 'Very Easy' <AX element pid: 27695, elementOrHash.elementID: 4497755440.110>
+                  StaticText, 0x101b51f50, {{112.0, 45.2}, {88.0, 18.0}}, label: '9×9・地雷10' <AX element pid: 27695, elementOrHash.elementID: 4497757680.111>
+                  Image, 0x101b52070, {{207.5, 48.5}, {8.0, 11.5}}, identifier: 'chevron.up.chevron.down', label: 'Up And Down Chevrons' <AX element pid: 27695, elementOrHash.elementID: 4497783984.112>
+            Button, 0x101b52190, {{301.0, 41.5}, {26.0, 26.0}}, label: '盤面コードを入力' <AX element pid: 27695, elementOrHash.elementID: 4497769696.10>
+            Button, 0x101b522b0, {{335.0, 42.5}, {24.0, 24.0}}, identifier: 'gearshape', label: '設定' <AX element pid: 27695, elementOrHash.elementID: 4497771616.11>
+            Image, 0x101b523d0, {{30.5, 104.5}, {15.0, 16.5}}, identifier: 'flag.fill', label: 'Flag' <AX element pid: 27695, elementOrHash.elementID: 4497772912.12>
+            StaticText, 0x101b524f0, {{53.5, 99.2}, {41.0, 26.5}}, label: '010' <AX element pid: 27695, elementOrHash.elementID: 4497773344.13>
+            Button, 0x101b52610, {{159.0, 84.0}, {57.0, 57.0}}, label: '新しいゲーム' <AX element pid: 27695, elementOrHash.elementID: 4497773776.14>
+            Image, 0x101b52730, {{281.5, 104.0}, {17.0, 17.0}}, identifier: 'timer', label: 'Timer' <AX element pid: 27695, elementOrHash.elementID: 4497774208.15>
+            StaticText, 0x101b52850, {{306.0, 99.2}, {41.0, 26.5}}, label: '000' <AX element pid: 27695, elementOrHash.elementID: 4497775696.16>
+            ScrollView, 0x101b52970, {{0.0, 152.5}, {375.0, 422.5}}, label: '盤面' <AX element pid: 27695, elementOrHash.elementID: 4513473536.17>
+              Button, 0x101b52a90, {{8.0, 184.0}, {38.1, 38.1}}, label: '未開封、1行1列' <AX element pid: 27695, elementOrHash.elementID: 105553140852224.22>
+              Button, 0x101b54d80, {{48.1, 184.0}, {38.1, 38.1}}, label: '未開封、1行2列' <AX element pid: 27695, elementOrHash.elementID: 105553140516096.23>
+              Button, 0x101b54ea0, {{88.2, 184.0}, {38.1, 38.1}}, label: '未開封、1行3列' <AX element pid: 27695, elementOrHash.elementID: 105553140516032.24>
+              Button, 0x101b54fc0, {{128.3, 184.0}, {38.1, 38.1}}, label: '未開封、1行4列' <AX element pid: 27695, elementOrHash.elementID: 105553140515776.25>
+              Button, 0x101b550e0, {{168.4, 184.0}, {38.1, 38.1}}, label: '未開封、1行5列' <AX element pid: 27695, elementOrHash.elementID: 105553140516160.26>
+              Button, 0x101b55200, {{208.6, 184.0}, {38.1, 38.1}}, label: '未開封、1行6列' <AX element pid: 27695, elementOrHash.elementID: 105553140516224.27>
+              Button, 0x101b55320, {{248.7, 184.0}, {38.1, 38.1}}, label: '未開封、1行7列' <AX element pid: 27695, elementOrHash.elementID: 105553140516288.28>
+              Button, 0x101b55440, {{288.8, 184.0}, {38.1, 38.1}}, label: '未開封、1行8列' <AX element pid: 27695, elementOrHash.elementID: 105553140516352.29>
+              Button, 0x101b55560, {{328.9, 184.0}, {38.1, 38.1}}, label: '未開封、1行9列' <AX element pid: 27695, elementOrHash.elementID: 105553140516416.30>
+              Button, 0x101b55680, {{8.0, 224.1}, {38.1, 38.1}}, label: '未開封、2行1列' <AX element pid: 27695, elementOrHash.elementID: 105553140516480.31>
+              Button, 0x101b557a0, {{48.1, 224.1}, {38.1, 38.1}}, label: '未開封、2行2列' <AX element pid: 27695, elementOrHash.elementID: 105553140520000.32>
+              Button, 0x101b558c0, {{88.2, 224.1}, {38.1, 38.1}}, label: '未開封、2行3列' <AX element pid: 27695, elementOrHash.elementID: 105553140523392.33>
+              Button, 0x101b559e0, {{128.3, 224.1}, {38.1, 38.1}}, label: '未開封、2行4列' <AX element pid: 27695, elementOrHash.elementID: 105553140523456.34>
+              Button, 0x101b563a0, {{168.4, 224.1}, {38.1, 38.1}}, label: '未開封、2行5列' <AX element pid: 27695, elementOrHash.elementID: 105553140522624.35>
+              Button, 0x101b564c0, {{208.6, 224.1}, {38.1, 38.1}}, label: '未開封、2行6列' <AX element pid: 27695, elementOrHash.elementID: 105553140523136.36>
+              Button, 0x101b565e0, {{248.7, 224.1}, {38.1, 38.1}}, label: '未開封、2行7列' <AX element pid: 27695, elementOrHash.elementID: 105553140523200.37>
+              Button, 0x101b56700, {{288.8, 224.1}, {38.1, 38.1}}, label: '未開封、2行8列' <AX element pid: 27695, elementOrHash.elementID: 105553140518528.38>
+              Button, 0x101b56820, {{328.9, 224.1}, {38.1, 38.1}}, label: '未開封、2行9列' <AX element pid: 27695, elementOrHash.elementID: 105553140521728.39>
+              Button, 0x101b56940, {{8.0, 264.2}, {38.1, 38.1}}, label: '未開封、3行1列' <AX element pid: 27695, elementOrHash.elementID: 105553140519936.40>
+              Button, 0x101b56a60, {{48.1, 264.2}, {38.1, 38.1}}, label: '未開封、3行2列' <AX element pid: 27695, elementOrHash.elementID: 105553140522112.41>
+              Button, 0x101b56b80, {{88.2, 264.2}, {38.1, 38.1}}, label: '未開封、3行3列' <AX element pid: 27695, elementOrHash.elementID: 105553140521920.42>
+              Button, 0x101b56ca0, {{128.3, 264.2}, {38.1, 38.1}}, label: '未開封、3行4列' <AX element pid: 27695, elementOrHash.elementID: 105553140516800.43>
+              Button, 0x101b56dc0, {{168.4, 264.2}, {38.1, 38.1}}, label: '未開封、3行5列' <AX element pid: 27695, elementOrHash.elementID: 105553140521088.44>
+              Button, 0x101b56ee0, {{208.6, 264.2}, {38.1, 38.1}}, label: '未開封、3行6列' <AX element pid: 27695, elementOrHash.elementID: 105553140517504.45>
+              Button, 0x101b57000, {{248.7, 264.2}, {38.1, 38.1}}, label: '未開封、3行7列' <AX element pid: 27695, elementOrHash.elementID: 105553140516736.46>
+              Button, 0x101b57120, {{288.8, 264.2}, {38.1, 38.1}}, label: '未開封、3行8列' <AX element pid: 27695, elementOrHash.elementID: 105553140515136.47>
+              Button, 0x101b57240, {{328.9, 264.2}, {38.1, 38.1}}, label: '未開封、3行9列' <AX element pid: 27695, elementOrHash.elementID: 105553140515392.48>
+              Button, 0x101b574b0, {{8.0, 304.3}, {38.1, 38.1}}, label: '未開封、4行1列' <AX element pid: 27695, elementOrHash.elementID: 105553140516992.49>
+              Button, 0x101b575d0, {{48.1, 304.3}, {38.1, 38.1}}, label: '未開封、4行2列' <AX element pid: 27695, elementOrHash.elementID: 105553140517312.50>
+              Button, 0x101b576f0, {{88.2, 304.3}, {38.1, 38.1}}, label: '未開封、4行3列' <AX element pid: 27695, elementOrHash.elementID: 105553140519296.51>
+              Button, 0x101b57810, {{128.3, 304.3}, {38.1, 38.1}}, label: '未開封、4行4列' <AX element pid: 27695, elementOrHash.elementID: 105553140519616.52>
+              Button, 0x101b57930, {{168.4, 304.3}, {38.1, 38.1}}, label: '未開封、4行5列' <AX element pid: 27695, elementOrHash.elementID: 105553140520448.53>
+              Button, 0x101b57a50, {{208.6, 304.3}, {38.1, 38.1}}, label: '未開封、4行6列' <AX element pid: 27695, elementOrHash.elementID: 105553140520512.54>
+              Button, 0x101b57b70, {{248.7, 304.3}, {38.1, 38.1}}, label: '未開封、4行7列' <AX element pid: 27695, elementOrHash.elementID: 105553140521152.55>
+              Button, 0x101b57c90, {{288.8, 304.3}, {38.1, 38.1}}, label: '未開封、4行8列' <AX element pid: 27695, elementOrHash.elementID: 105553140521792.56>
+              Button, 0x101b57db0, {{328.9, 304.3}, {38.1, 38.1}}, label: '未開封、4行9列' <AX element pid: 27695, elementOrHash.elementID: 105553140518208.57>
+              Button, 0x101b57ed0, {{8.0, 344.4}, {38.1, 38.1}}, label: '未開封、5行1列' <AX element pid: 27695, elementOrHash.elementID: 105553140518976.58>
+              Button, 0x101b57ff0, {{48.1, 344.4}, {38.1, 38.1}}, label: '未開封、5行2列' <AX element pid: 27695, elementOrHash.elementID: 105553140519168.59>
+              Button, 0x101b58110, {{88.2, 344.4}, {38.1, 38.1}}, label: '未開封、5行3列' <AX element pid: 27695, elementOrHash.elementID: 105553140519424.60>
+              Button, 0x101b58230, {{128.3, 344.4}, {38.1, 38.1}}, label: '未開封、5行4列' <AX element pid: 27695, elementOrHash.elementID: 105553140519552.61>
+              Button, 0x101b58350, {{168.4, 344.4}, {38.1, 38.1}}, label: '未開封、5行5列' <AX element pid: 27695, elementOrHash.elementID: 105553140520384.62>
+              Button, 0x101b58470, {{208.6, 344.4}, {38.1, 38.1}}, label: '未開封、5行6列' <AX element pid: 27695, elementOrHash.elementID: 105553140519744.63>
+              Button, 0x101b58590, {{248.7, 344.4}, {38.1, 38.1}}, label: '未開封、5行7列' <AX element pid: 27695, elementOrHash.elementID: 105553140517248.64>
+              Button, 0x101b57360, {{288.8, 344.4}, {38.1, 38.1}}, label: '未開封、5行8列' <AX element pid: 27695, elementOrHash.elementID: 105553140520128.65>
+              Button, 0x101b588d0, {{328.9, 344.4}, {38.1, 38.1}}, label: '未開封、5行9列' <AX element pid: 27695, elementOrHash.elementID: 105553140516672.66>
+              Button, 0x101b589f0, {{8.0, 384.6}, {38.1, 38.1}}, label: '未開封、6行1列' <AX element pid: 27695, elementOrHash.elementID: 105553140515712.67>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、6行1列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、6行2列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、6行3列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、6行4列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、6行5列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、6行6列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、6行7列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、6行8列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、6行9列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、7行1列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、7行2列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、7行3列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、7行4列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、7行5列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、7行6列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、7行7列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、7行8列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、7行9列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、8行1列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、8行2列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、8行3列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、8行4列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、8行5列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、8行6列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、8行7列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、8行8列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、8行9列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、9行1列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、9行2列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、9行3列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、9行4列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、9行5列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、9行6列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、9行7列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、9行8列' <AX element pid: 1>
+               Button, 0x1, {{8.0, 1.0}}, label: '未開封、9行9列' <AX element pid: 1>
+  Sheet, 0x101b0, {{0.0, 0.0}}, label: '設定' <AX element pid: 1>
+    StaticText, 0x0, label: 'filler 0' <AX element pid: 1>
+    StaticText, 0x1, label: 'filler 1' <AX element pid: 1>
+    StaticText, 0x2, label: 'filler 2' <AX element pid: 1>
+    StaticText, 0x3, label: 'filler 3' <AX element pid: 1>
+    StaticText, 0x4, label: 'filler 4' <AX element pid: 1>
+    StaticText, 0x5, label: 'filler 5' <AX element pid: 1>
+    StaticText, 0x6, label: 'filler 6' <AX element pid: 1>
+    StaticText, 0x7, label: 'filler 7' <AX element pid: 1>
+    StaticText, 0x8, label: 'filler 8' <AX element pid: 1>
+    StaticText, 0x9, label: 'filler 9' <AX element pid: 1>
+    StaticText, 0xa, label: 'filler 10' <AX element pid: 1>
+    StaticText, 0xb, label: 'filler 11' <AX element pid: 1>
+    StaticText, 0xc, label: 'filler 12' <AX element pid: 1>
+    StaticText, 0xd, label: 'filler 13' <AX element pid: 1>
+    StaticText, 0xe, label: 'filler 14' <AX element pid: 1>
+    StaticText, 0xf, label: 'filler 15' <AX element pid: 1>
+    StaticText, 0x10, label: 'filler 16' <AX element pid: 1>
+    StaticText, 0x11, label: 'filler 17' <AX element pid: 1>
+    StaticText, 0x12, label: 'filler 18' <AX element pid: 1>
+    StaticText, 0x13, label: 'filler 19' <AX element pid: 1>
+    StaticText, 0x14, label: 'filler 20' <AX element pid: 1>
+    StaticText, 0x15, label: 'filler 21' <AX element pid: 1>
+    StaticText, 0x16, label: 'filler 22' <AX element pid: 1>
+    StaticText, 0x17, label: 'filler 23' <AX element pid: 1>
+    StaticText, 0x18, label: 'filler 24' <AX element pid: 1>
+    StaticText, 0x19, label: 'filler 25' <AX element pid: 1>
+    StaticText, 0x1a, label: 'filler 26' <AX element pid: 1>
+    StaticText, 0x1b, label: 'filler 27' <AX element pid: 1>
+    StaticText, 0x1c, label: 'filler 28' <AX element pid: 1>
+    StaticText, 0x1d, label: 'filler 29' <AX element pid: 1>
+    StaticText, 0x1e, label: 'filler 30' <AX element pid: 1>
+    StaticText, 0x1f, label: 'filler 31' <AX element pid: 1>
+    StaticText, 0x20, label: 'filler 32' <AX element pid: 1>
+    StaticText, 0x21, label: 'filler 33' <AX element pid: 1>
+    StaticText, 0x22, label: 'filler 34' <AX element pid: 1>
+    StaticText, 0x23, label: 'filler 35' <AX element pid: 1>
+    StaticText, 0x24, label: 'filler 36' <AX element pid: 1>
+    StaticText, 0x25, label: 'filler 37' <AX element pid: 1>
+    StaticText, 0x26, label: 'filler 38' <AX element pid: 1>
+    StaticText, 0x27, label: 'filler 39' <AX element pid: 1>
+    StaticText, 0x28, label: 'filler 40' <AX element pid: 1>
+    StaticText, 0x29, label: 'filler 41' <AX element pid: 1>
+    StaticText, 0x2a, label: 'filler 42' <AX element pid: 1>
+    StaticText, 0x2b, label: 'filler 43' <AX element pid: 1>
+    StaticText, 0x2c, label: 'filler 44' <AX element pid: 1>
+    StaticText, 0x2d, label: 'filler 45' <AX element pid: 1>
+    StaticText, 0x2e, label: 'filler 46' <AX element pid: 1>
+    StaticText, 0x2f, label: 'filler 47' <AX element pid: 1>
+    StaticText, 0x30, label: 'filler 48' <AX element pid: 1>
+    StaticText, 0x31, label: 'filler 49' <AX element pid: 1>
+    StaticText, 0x32, label: 'filler 50' <AX element pid: 1>
+    StaticText, 0x33, label: 'filler 51' <AX element pid: 1>
+    StaticText, 0x34, label: 'filler 52' <AX element pid: 1>
+    StaticText, 0x35, label: 'filler 53' <AX element pid: 1>
+    StaticText, 0x36, label: 'filler 54' <AX element pid: 1>
+    StaticText, 0x37, label: 'filler 55' <AX element pid: 1>
+    StaticText, 0x38, label: 'filler 56' <AX element pid: 1>
+    StaticText, 0x39, label: 'filler 57' <AX element pid: 1>
+    StaticText, 0x3a, label: 'filler 58' <AX element pid: 1>
+    StaticText, 0x3b, label: 'filler 59' <AX element pid: 1>
+    StaticText, 0x3c, label: 'filler 60' <AX element pid: 1>
+    StaticText, 0x3d, label: 'filler 61' <AX element pid: 1>
+    StaticText, 0x3e, label: 'filler 62' <AX element pid: 1>
+    StaticText, 0x3f, label: 'filler 63' <AX element pid: 1>
+    StaticText, 0x40, label: 'filler 64' <AX element pid: 1>
+    StaticText, 0x41, label: 'filler 65' <AX element pid: 1>
+    StaticText, 0x42, label: 'filler 66' <AX element pid: 1>
+    StaticText, 0x43, label: 'filler 67' <AX element pid: 1>
+    StaticText, 0x44, label: 'filler 68' <AX element pid: 1>
+    StaticText, 0x45, label: 'filler 69' <AX element pid: 1>
+    StaticText, 0x46, label: 'filler 70' <AX element pid: 1>
+    StaticText, 0x47, label: 'filler 71' <AX element pid: 1>
+    StaticText, 0x48, label: 'filler 72' <AX element pid: 1>
+    StaticText, 0x49, label: 'filler 73' <AX element pid: 1>
+    StaticText, 0x4a, label: 'filler 74' <AX element pid: 1>
+    StaticText, 0x4b, label: 'filler 75' <AX element pid: 1>
+    StaticText, 0x4c, label: 'filler 76' <AX element pid: 1>
+    StaticText, 0x4d, label: 'filler 77' <AX element pid: 1>
+    StaticText, 0x4e, label: 'filler 78' <AX element pid: 1>
+    StaticText, 0x4f, label: 'filler 79' <AX element pid: 1>
+    StaticText, 0x50, label: 'filler 80' <AX element pid: 1>
+    StaticText, 0x51, label: 'filler 81' <AX element pid: 1>
+    StaticText, 0x52, label: 'filler 82' <AX element pid: 1>
+    StaticText, 0x53, label: 'filler 83' <AX element pid: 1>
+    StaticText, 0x54, label: 'filler 84' <AX element pid: 1>
+    StaticText, 0x55, label: 'filler 85' <AX element pid: 1>
+    StaticText, 0x56, label: 'filler 86' <AX element pid: 1>
+    StaticText, 0x57, label: 'filler 87' <AX element pid: 1>
+    StaticText, 0x58, label: 'filler 88' <AX element pid: 1>
+    StaticText, 0x59, label: 'filler 89' <AX element pid: 1>
+    StaticText, 0x5a, label: 'filler 90' <AX element pid: 1>
+    StaticText, 0x5b, label: 'filler 91' <AX element pid: 1>
+    StaticText, 0x5c, label: 'filler 92' <AX element pid: 1>
+    StaticText, 0x5d, label: 'filler 93' <AX element pid: 1>
+    StaticText, 0x5e, label: 'filler 94' <AX element pid: 1>
+    StaticText, 0x5f, label: 'filler 95' <AX element pid: 1>
+    StaticText, 0x60, label: 'filler 96' <AX element pid: 1>
+    StaticText, 0x61, label: 'filler 97' <AX element pid: 1>
+    StaticText, 0x62, label: 'filler 98' <AX element pid: 1>
+    StaticText, 0x63, label: 'filler 99' <AX element pid: 1>
+    StaticText, 0x64, label: 'filler 100' <AX element pid: 1>
+    StaticText, 0x65, label: 'filler 101' <AX element pid: 1>
+    StaticText, 0x66, label: 'filler 102' <AX element pid: 1>
+    StaticText, 0x67, label: 'filler 103' <AX element pid: 1>
+    StaticText, 0x68, label: 'filler 104' <AX element pid: 1>
+    StaticText, 0x69, label: 'filler 105' <AX element pid: 1>
+    StaticText, 0x6a, label: 'filler 106' <AX element pid: 1>
+    StaticText, 0x6b, label: 'filler 107' <AX element pid: 1>
+    StaticText, 0x6c, label: 'filler 108' <AX element pid: 1>
+    StaticText, 0x6d, label: 'filler 109' <AX element pid: 1>
+    StaticText, 0x6e, label: 'filler 110' <AX element pid: 1>
+    StaticText, 0x6f, label: 'filler 111' <AX element pid: 1>
+    StaticText, 0x70, label: 'filler 112' <AX element pid: 1>
+    StaticText, 0x71, label: 'filler 113' <AX element pid: 1>
+    StaticText, 0x72, label: 'filler 114' <AX element pid: 1>
+    StaticText, 0x73, label: 'filler 115' <AX element pid: 1>
+    StaticText, 0x74, label: 'filler 116' <AX element pid: 1>
+    StaticText, 0x75, label: 'filler 117' <AX element pid: 1>
+    StaticText, 0x76, label: 'filler 118' <AX element pid: 1>
+    StaticText, 0x77, label: 'filler 119' <AX element pid: 1>
+LAST LINE
